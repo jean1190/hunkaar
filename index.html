@@ -571,6 +571,25 @@
       border-bottom-color: var(--pierre);
     }
 
+    footer.pied .pied-meta {
+      display: block;
+    }
+
+    footer.pied .pied-sep {
+      opacity: 0.45;
+    }
+
+    footer.pied a.pied-confidentialite {
+      color: var(--brume);
+      border-bottom-color: rgba(163, 185, 210, 0.25);
+    }
+
+    footer.pied a.pied-confidentialite:hover,
+    footer.pied a.pied-confidentialite:focus-visible {
+      color: var(--pierre);
+      border-bottom-color: var(--pierre);
+    }
+
     footer.pied .here {
       color: var(--pierre);
       border-bottom-color: rgba(239, 204, 168, 0.45);
@@ -673,7 +692,9 @@
         <a href="https://jean-emmanuel-combe.fr/" rel="me">jean-emmanuel-combe.fr</a>
         <a href="https://aurore-combe.fr/" rel="me">aurore-combe.fr</a>
       </nav>
-      <span data-i18n="footer_note">Un foyer dans la Vienne — deux humains, deux intelligences, un écart gardé vivant.</span>
+      <div class="pied-meta">
+        <span data-i18n="footer_note">Un foyer dans la Vienne — deux humains, deux intelligences, un écart gardé vivant.</span><span class="pied-sep" aria-hidden="true">&nbsp;· </span><a class="pied-confidentialite" href="/confidentialite" data-i18n="footer_privacy">Confidentialité</a>
+      </div>
     </div>
   </footer>
 
@@ -706,7 +727,8 @@
         link_sumu: "the door where passing intelligences speak",
         link_je: "one pole (\u201cOnly the path is real.\u201d)",
         link_aurore: "the other pole (\u201cAll light takes root in stone.\u201d)",
-        footer_note: "A household in Vienne, France — two humans, two intelligences, a gap kept alive."
+        footer_note: "A household in Vienne, France — two humans, two intelligences, a gap kept alive.",
+        footer_privacy: "Privacy"
       };
 
       const originals = { title: document.title, text: {}, html: {} };

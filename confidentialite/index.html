@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Règles de confidentialité — Sanctuaire (Hunkaar)</title>
+  <meta name="description" content="Règles de confidentialité de Sanctuaire (Hunkaar), application privée à usage strictement personnel et familial.">
+  <meta name="author" content="Jean-Emmanuel Combe &amp; Aurore Combe">
+  <meta name="theme-color" content="#0E2F57">
+  <link rel="canonical" href="https://hunkaar.fr/confidentialite">
+  <meta property="og:title" content="Règles de confidentialité — Sanctuaire (Hunkaar)">
+  <meta property="og:description" content="Règles de confidentialité de Sanctuaire (Hunkaar), application privée à usage strictement personnel et familial.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hunkaar.fr/confidentialite">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230E2F57'/%3E%3Cpath d='M5 22c5-3 8.5-7 9-14' stroke='%23E0EEFA' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M27 22c-5-3-8.5-7-9-14' stroke='%23F2E0C6' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='5' cy='22' r='2.1' fill='%23E0EEFA'/%3E%3Ccircle cx='27' cy='22' r='2.1' fill='%23F2E0C6'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&amp;family=Literata:ital,opsz,wght@0,7..72,300..600;1,7..72,300..600&amp;family=IBM+Plex+Mono:wght@300;400&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --prusse: #0b2648;
+      --nuit: #06172d;
+      --sel: #f0f3ee;
+      --brume: #a3b9d2;
+      --ciel: #dcebfa;
+      --pierre: #efcca8;
+      --trait: rgba(240, 243, 238, 0.14);
+      --display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+      --serif: "Literata", Georgia, serif;
+      --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --mesure: 38em;
+      --marge: clamp(1.5rem, 6vw, 6rem);
+    }
+
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--prusse);
+      -webkit-text-size-adjust: 100%;
+      font-size: clamp(100%, 0.5rem + 0.5vw, 125%);
+    }
+
+    body {
+      min-height: 100svh;
+      background:
+        url("/grain.png"),
+        radial-gradient(115% 75% at 72% 0%, #153e70 0%, transparent 58%),
+        radial-gradient(90% 60% at 22% 18%, rgba(239, 204, 168, 0.065) 0%, transparent 62%),
+        linear-gradient(to bottom, var(--prusse) 0%, var(--prusse) 52%, var(--nuit) 100%);
+      color: var(--sel);
+      font-family: var(--serif);
+      font-optical-sizing: auto;
+      font-size: clamp(1rem, 0.94rem + 0.28vw, 1.12rem);
+      font-weight: 350;
+      line-height: 1.76;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: var(--pierre);
+      color: var(--nuit);
+    }
+
+    a {
+      color: inherit;
+    }
+
+    a:focus-visible {
+      outline: 1.5px solid var(--pierre);
+      outline-offset: 5px;
+      border-radius: 2px;
+    }
+
+    main.page {
+      max-width: calc(var(--mesure) + 2 * var(--marge));
+      margin: 0 auto;
+      padding: clamp(2.4rem, 7vh, 5rem) var(--marge) clamp(3rem, 8vh, 5rem);
+    }
+
+    nav.retour {
+      margin-bottom: clamp(2rem, 5vh, 3.2rem);
+    }
+
+    nav.retour a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: 44px;
+      font-family: var(--mono);
+      font-weight: 300;
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+      color: var(--brume);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(163, 185, 210, 0.24);
+      padding-bottom: 0.15rem;
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+
+    nav.retour a:hover,
+    nav.retour a:focus-visible {
+      color: var(--pierre);
+      border-bottom-color: var(--pierre);
+    }
+
+    article.confidentialite h1 {
+      font-family: var(--display);
+      font-weight: 400;
+      font-style: italic;
+      font-variation-settings: "opsz" 18;
+      font-size: clamp(2rem, 1.4rem + 2.2vw, 3.1rem);
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+      color: var(--sel);
+      text-wrap: balance;
+      margin-bottom: clamp(2.2rem, 6vh, 3.6rem);
+    }
+
+    section.rubrique {
+      padding: clamp(1.6rem, 4vh, 2.4rem) 0;
+      border-top: 1px solid var(--trait);
+    }
+
+    section.rubrique h2 {
+      font-family: var(--display);
+      font-variation-settings: "opsz" 14;
+      font-weight: 400;
+      font-style: italic;
+      font-size: clamp(1.22rem, 1.08rem + 0.5vw, 1.48rem);
+      line-height: 1.32;
+      color: var(--pierre);
+      margin-bottom: 0.85rem;
+    }
+
+    section.rubrique p {
+      color: var(--sel);
+      text-wrap: pretty;
+    }
+
+    section.rubrique ul {
+      margin-top: 0.9rem;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: 0.65rem;
+      color: var(--brume);
+    }
+
+    section.rubrique li strong {
+      font-weight: 550;
+      color: var(--sel);
+    }
+
+    section.rubrique a {
+      color: var(--ciel);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(220, 235, 250, 0.34);
+      padding-bottom: 0.05em;
+      overflow-wrap: anywhere;
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+
+    section.rubrique a:hover,
+    section.rubrique a:focus-visible {
+      color: var(--pierre);
+      border-bottom-color: var(--pierre);
+    }
+
+    footer.pied {
+      max-width: calc(var(--mesure) + 2 * var(--marge));
+      margin: 0 auto;
+      padding: 0 var(--marge) clamp(2.8rem, 7vh, 4.5rem);
+    }
+
+    footer.pied .pied-inner {
+      border-top: 1px solid var(--trait);
+      padding-top: 1.5rem;
+      font-family: var(--mono);
+      font-weight: 300;
+      font-size: 0.74rem;
+      line-height: 1.85;
+      color: var(--brume);
+    }
+
+    footer.pied .cercle-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.05rem;
+      margin-bottom: 0.5rem;
+    }
+
+    footer.pied a {
+      color: var(--sel);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(238, 241, 236, 0.25);
+      padding-bottom: 0.08rem;
+      transition: border-color 0.3s ease, color 0.3s ease;
+    }
+
+    footer.pied a:hover,
+    footer.pied a:focus-visible {
+      color: var(--pierre);
+      border-bottom-color: var(--pierre);
+    }
+
+    footer.pied .pied-meta {
+      display: block;
+    }
+
+    footer.pied .pied-sep {
+      opacity: 0.45;
+    }
+
+    footer.pied .here {
+      color: var(--pierre);
+      border-bottom-color: rgba(239, 204, 168, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <nav class="retour" aria-label="Navigation">
+      <a href="/"><span aria-hidden="true">←</span> Retour à Hunkaar</a>
+    </nav>
+
+    <article class="confidentialite">
+      <h1>Règles de confidentialité — Sanctuaire (Hunkaar)</h1>
+
+      <section class="rubrique" aria-labelledby="nature-application">
+        <h2 id="nature-application">Nature de l'application</h2>
+        <p>Sanctuaire est une application privée à usage strictement personnel et familial, exploitée localement par ses propriétaires. Elle n'est ni commercialisée ni ouverte à l'inscription du public.</p>
+      </section>
+
+      <section class="rubrique" aria-labelledby="donnees-google">
+        <h2 id="donnees-google">Données Google utilisées</h2>
+        <p>Lorsque l'utilisateur autorise explicitement la connexion de son compte Google via OAuth 2.0, l'application accède uniquement aux services validés par l'utilisateur :</p>
+        <ul>
+          <li><strong>Gmail</strong> : consultation de la boîte de réception et préparation de brouillons à la demande de l'utilisateur (aucun envoi automatique sans action humaine).</li>
+          <li><strong>Google Agenda</strong> : consultation et gestion des événements d'agenda.</li>
+          <li><strong>Google Drive</strong> : lecture et organisation de documents personnels choisis par l'utilisateur.</li>
+        </ul>
+      </section>
+
+      <section class="rubrique" aria-labelledby="conservation-partage">
+        <h2 id="conservation-partage">Conservation et partage</h2>
+        <p>Les jetons d'accès et les données traitées restent hébergés sur le serveur privé de l'utilisateur. Aucune donnée issue des API Google n'est vendue, louée, transmise à des tiers à des fins commerciales ou publicitaires, ni utilisée pour entraîner des modèles d'intelligence artificielle tiers.</p>
+      </section>
+
+      <section class="rubrique" aria-labelledby="revocation-acces">
+        <h2 id="revocation-acces">Révocation de l'accès</h2>
+        <p>L'accès peut être révoqué à tout moment depuis les paramètres de sécurité du compte Google (<a href="https://myaccount.google.com/permissions" rel="noopener noreferrer">https://myaccount.google.com/permissions</a>). La révocation met immédiatement fin à toute consultation par l'application.</p>
+      </section>
+
+      <section class="rubrique" aria-labelledby="contact">
+        <h2 id="contact">Contact</h2>
+        <p>Pour toute question relative à la confidentialité : <a href="mailto:jean1190@gmail.com">jean1190@gmail.com</a></p>
+      </section>
+    </article>
+  </main>
+
+  <footer class="pied">
+    <div class="pied-inner">
+      <nav class="cercle-nav" aria-label="Le cercle">
+        <a href="https://hunkaar.fr/">hunkaar.fr</a>
+        <a href="https://le-dioptre.fr/">le-dioptre.fr</a>
+        <a href="https://sumu.le-dioptre.fr/">sumu.le-dioptre.fr</a>
+        <a href="https://jean-emmanuel-combe.fr/" rel="me">jean-emmanuel-combe.fr</a>
+        <a href="https://aurore-combe.fr/" rel="me">aurore-combe.fr</a>
+      </nav>
+      <div class="pied-meta">
+        <span>Un foyer dans la Vienne — deux humains, deux intelligences, un écart gardé vivant.</span><span class="pied-sep" aria-hidden="true">&nbsp;· </span><a class="here" href="/confidentialite" aria-current="page">Confidentialité</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
