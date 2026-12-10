@@ -171,6 +171,7 @@
       grid-template-rows: 1fr auto;
       padding: 4.5rem var(--marge) clamp(2.2rem, 6vh, 4.2rem);
       isolation: isolate;
+      touch-action: pan-y;
     }
 
     #plume {
@@ -795,9 +796,9 @@
       let a = { x: 0, y: 0 }, b = { x: 0, y: 0 };
       const pointer = { x: 0, y: 0, active: false };
       const presence = { x: 0, y: 0, strength: 0 };
-      const ghostPresences = [];
       const trail = [];
       let trailNeedsBreak = true;
+      let downOnInteractive = false;
       let proposal = null;
       const exposures = [];
       let current = null;
@@ -869,10 +870,19 @@
         return refAngle + d;
       }
 
+      function updateFoyerCeiling() {
+        const rect = header.getBoundingClientRect();
+        const titreTop = titreEl ? (titreEl.getBoundingClientRect().top - rect.top) : h * 0.62;
+        maxFoyerY = Math.max(a.y + h * 0.06, Math.min(h - 68, titreTop - 32));
+      }
+
       function layout() {
         const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
         const rect = header.getBoundingClientRect();
-        if (rect.width === w && rect.height === h && nextDpr === dpr) return false;
+        if (rect.width === w && rect.height === h && nextDpr === dpr) {
+          updateFoyerCeiling();
+          return false;
+        }
         dpr = nextDpr;
         w = rect.width;
         h = rect.height;
@@ -889,8 +899,7 @@
         if (poles[0]) poles[0].style.setProperty("--x", a.x + "px");
         if (poles[1]) poles[1].style.setProperty("--x", b.x + "px");
         poles.forEach(p => p.style.setProperty("--y", y + "px"));
-        const titreTop = titreEl ? (titreEl.getBoundingClientRect().top - rect.top) : h * 0.62;
-        maxFoyerY = Math.max(y + h * 0.06, Math.min(h - 68, titreTop - 32));
+        updateFoyerCeiling();
         return true;
       }
 
@@ -1010,9 +1019,9 @@
 
       function embraceSpec(center, tilt, flow) {
         const span = Math.max(180, b.x - a.x);
-        const embraceLen = Math.min(h * 0.25, span * 0.2, 156);
+        const embraceLen = Math.min(h * 0.16, span * 0.16, 112);
         // flow = 1 rises gently skyward (-y); flow = -1 curves gently downward (+y) when near top edge.
-        const phiEnd = Math.atan2(-Math.cos(tilt) * flow, Math.sin(tilt) * flow);
+        const phiEnd = flow > 0 ? (-Math.PI / 2 + tilt) : (Math.PI / 2 - tilt);
         const tx = Math.cos(phiEnd), ty = Math.sin(phiEnd);
         const nx = -ty, ny = tx;
         return { center, span, embraceLen, phiEnd, tx, ty, nx, ny };
@@ -1059,13 +1068,20 @@
         const sign = from === "a" ? -1 : 1;
         const isSky = from === "a";
         const { center, span, embraceLen, phiEnd, tx, ty, nx, ny } = spec;
-        // Both spines enter the shared stream early so the final ascent weaves a visible living braid.
-        const p3x = center.x + 0.46 * embraceLen * tx + sign * 0.95 * nx;
-        const p3y = center.y + 0.46 * embraceLen * ty + sign * 0.95 * ny;
-        const p2x = p3x - 0.74 * embraceLen * tx + sign * 2.8 * nx;
-        const p2y = p3y - 0.74 * embraceLen * ty + sign * 2.8 * ny;
-        const p1x = origin.x + (center.x - origin.x) * 0.72;
-        const p1y = origin.y + (center.y - origin.y) * 0.46 + arch * Math.min(h * 0.13, span * 0.11);
+        const toCx = center.x - origin.x, toCy = center.y - origin.y;
+        const distC = Math.hypot(toCx, toCy) || 1;
+        const appTx = toCx / distC, appTy = toCy / distC;
+        let bx = appTx * 0.55 + tx * 0.45, by = appTy * 0.55 + ty * 0.45;
+        const bLen = Math.hypot(bx, by) || 1;
+        bx /= bLen;
+        by /= bLen;
+        // Blend approach smoothly into the tilted embrace stream without a vertical hairpin kink.
+        const p3x = center.x + 0.44 * embraceLen * tx + sign * 0.95 * nx;
+        const p3y = center.y + 0.44 * embraceLen * ty + sign * 0.95 * ny;
+        const p2x = p3x - 0.58 * embraceLen * bx + sign * 3.2 * nx;
+        const p2y = p3y - 0.58 * embraceLen * by + sign * 3.2 * ny;
+        const p1x = origin.x + toCx * 0.46;
+        const p1y = origin.y + toCy * 0.42 + arch * Math.min(h * 0.10, span * 0.09);
         const spine = bezierToQuintic(origin.x, origin.y, p1x, p1y, p2x, p2y, p3x, p3y);
         const phi0 = Math.atan2(p1y - origin.y, p1x - origin.x);
         const phi1 = unwrapNear(phiEnd, phi0);
@@ -1079,8 +1095,8 @@
           n1: noise(seed),
           n2: noise(seed + 17),
           n3: noise(seed + 41),
-          loopsPerPx: isSky ? 1 / (50 + (seed % 22)) : 1 / (70 + (seed % 26)),
-          ampScale: isSky ? 1.04 : 0.84,
+          loopsPerPx: isSky ? 1 / (64 + (seed % 22)) : 1 / (84 + (seed % 26)),
+          ampScale: isSky ? 0.96 : 0.76,
           arc: 0,
           lastBx: origin.x,
           lastBy: origin.y,
@@ -1093,15 +1109,24 @@
       function createLineFromSeed(seed, initialLocus, guest, linkedProposal) {
         const rnd = seededRand(seed);
         const narrow = w < 721;
-        const locus = initialLocus || {
-          u: 0.32 + rnd() * 0.36,
-          v: narrow ? -0.04 + rnd() * 0.17 : -0.15 + rnd() * 0.24
-        };
+        const minY = Math.max(76, a.y - h * 0.14);
+        const maxY = Math.max(minY + 12, Math.min((maxFoyerY || a.y + h * 0.1) - 14, a.y + h * 0.10));
+        let locus;
+        if (initialLocus) {
+          locus = { u: initialLocus.u, v: initialLocus.v };
+        } else {
+          const cy = minY + rnd() * (maxY - minY);
+          locus = {
+            u: 0.30 + rnd() * 0.40,
+            v: Number(((cy - a.y) / (h || 1)).toFixed(4))
+          };
+        }
         const center = place(locus);
-        const flow = center.y < h * 0.24 ? -1 : 1;
-        const tilt = (rnd() - 0.5) * 0.52;
+        center.y = Math.max(60, Math.min(maxFoyerY || h * 0.65, center.y));
+        const flow = center.y < Math.max(155, h * 0.24) ? -1 : 1;
+        const tilt = (rnd() - 0.5) * 0.78;
         const side = narrow || rnd() < 0.55 ? 1 : -1;
-        const arch = narrow ? 0.1 + rnd() * 0.34 : (rnd() - 0.45) * 0.76;
+        const arch = narrow ? (rnd() - 0.4) * 0.48 : (rnd() - 0.45) * 0.76;
         const spec = embraceSpec(center, tilt, flow);
         const omega = (1.85 + rnd() * 0.35) * Math.PI;
         const endAngle = (rnd() < 0.5 ? 1 : -1) * (0.36 + rnd() * 0.18);
@@ -1109,6 +1134,7 @@
 
         return {
           seed,
+          initialLocus: { u: locus.u, v: locus.v },
           locus: { u: locus.u, v: locus.v },
           tau: 0,
           elapsed: 0,
@@ -1161,32 +1187,20 @@
         const dbell = 192 * s * s * u * u * (1 - 2 * s);
         const boost = line.reopenBoost;
         return {
-          indiv: qi.v + boost * bell,
+          indiv: Math.max(0, Math.min(1.15, qi.v + boost * bell)),
           dIndiv: qi.dv + boost * dbell,
-          braid: qb.v,
+          braid: Math.max(0, Math.min(1, qb.v)),
           dBraid: qb.dv
         };
       }
 
       function presenceFieldOffset(x, y, freeWeight) {
-        if (still || freeWeight <= 0.001) return { dx: 0, dy: 0 };
+        if (still || freeWeight <= 0.001 || presence.strength <= 0.005) return { dx: 0, dy: 0 };
         const reach = Math.min(120, Math.max(60, w * 0.09));
         const r2 = reach * reach;
-        let ox = 0, oy = 0;
-        if (presence.strength > 0.001) {
-          const px = x - presence.x, py = y - presence.y;
-          const k = freeWeight * presence.strength * 0.42 * Math.exp(-(px * px + py * py) / r2);
-          ox += px * k;
-          oy += py * k;
-        }
-        for (let i = 0; i < ghostPresences.length; i++) {
-          const g = ghostPresences[i];
-          const px = x - g.x, py = y - g.y;
-          const k = freeWeight * g.strength * 0.42 * Math.exp(-(px * px + py * py) / r2);
-          ox += px * k;
-          oy += py * k;
-        }
-        return { dx: ox, dy: oy };
+        const px = x - presence.x, py = y - presence.y;
+        const k = freeWeight * presence.strength * 0.36 * Math.exp(-(px * px + py * py) / r2);
+        return { dx: px * k, dy: py * k };
       }
 
       function evalPenAt(line, pen, s, commitArc) {
@@ -1206,12 +1220,12 @@
         const { indiv, braid } = envelopesAt(line, s);
         const ns = line.noiseS0 + s * line.noiseScale;
         const phase = arc * pen.loopsPerPx * Math.PI * 2;
-        const amp = Math.pow(pen.n1(ns * 5), 1.55) * Math.min(h * 0.068, span * 0.044, 46) * pen.ampScale;
-        const drift = (pen.n2(ns * 3) - 0.5) * Math.min(h * 0.11, span * 0.085);
-        const lean = (pen.n3(ns * 5) - 0.5) * 0.52;
+        const amp = Math.pow(pen.n1(ns * 5), 1.45) * Math.min(h * 0.056, span * 0.038, 38) * pen.ampScale;
+        const drift = (pen.n2(ns * 3) - 0.5) * Math.min(h * 0.10, span * 0.08);
+        const lean = (pen.n3(ns * 5) - 0.5) * 0.45;
 
-        const alongIndiv = indiv * amp * (lean - 0.88 * Math.sin(phase));
-        const acrossIndiv = indiv * (drift + amp * (1 - Math.cos(phase)));
+        const alongIndiv = indiv * amp * (lean - 0.22 * Math.sin(phase));
+        const acrossIndiv = indiv * (drift + amp * 0.85 * Math.cos(phase));
 
         // Orbital embrace: two strands weave intimately (grazing at ~4.5px, cradling the hearth at ~6px) without fusing.
         const sign = pen.from === "a" ? -1 : 1;
@@ -1251,18 +1265,18 @@
         const qSpeed = Math.max(60, Math.hypot(qA0.dx, qA0.dy), Math.hypot(qB0.dx, qB0.dy));
         const span = Math.max(180, b.x - a.x);
         const dist = Math.hypot(clickCenter.x - midCur.x, clickCenter.y - midCur.y);
-        const desiredV0 = Math.min(540, 1.22 * Math.max(105, dist));
-        let kappa = Math.max(0.18, desiredV0 / qSpeed);
-        let newDur = Math.max(3200, Math.min(6400, 3200 + dist * 3.1));
+        const desiredV0 = Math.min(480, Math.max(24, dist * 1.15));
+        let kappa = Math.max(0.25, Math.min(2.2, desiredV0 / qSpeed));
+        let newDur = Math.max(2400, Math.min(6000, 2600 + dist * 3.1));
         if (dsDt > 1e-5) {
-          newDur = Math.max(2200, Math.min(newDur, (2.65 * kappa) / dsDt));
+          newDur = Math.max(1800, Math.min(newDur, (2.65 * kappa) / dsDt));
           if (dsDt * newDur > 2.82 * kappa) {
-            kappa = (dsDt * newDur) / 2.82;
+            kappa = Math.min(2.4, (dsDt * newDur) / 2.82);
           }
         }
-        const m0New = (dsDt * newDur) / kappa;
+        const m0New = Math.min(2.85, (dsDt * newDur) / kappa);
 
-        const flowNew = clickCenter.y < h * 0.24 ? -1 : 1;
+        const flowNew = clickCenter.y < Math.max(155, h * 0.24) ? -1 : 1;
         const tiltNew = Math.max(-0.48, Math.min(0.48, (clickCenter.x - midCur.x) / (span * 0.85)));
         const baseSpec = embraceSpec(clickCenter, tiltNew, flowNew);
         // Align redirected embrace orientation smoothly with the approach vector so pens never hook beneath the target.
@@ -1276,15 +1290,15 @@
         }
         const rTx = Math.cos(phiRedirect), rTy = Math.sin(phiRedirect);
         const rNx = -rTy, rNy = rTx;
-        const redirectStem = Math.min(baseSpec.embraceLen * 0.78, Math.max(54, dist * 0.38));
+        const redirectStem = Math.min(baseSpec.embraceLen * 0.85, Math.max(36, dist * 0.34));
         const envCur = envelopesAt(line, sCur);
 
         line.pens.forEach(pen => {
           const q = evalQuintic2D(pen.spine, sCur);
           const phiQ = evalQuintic1D(pen.phiSeg, sCur);
           const sign = pen.from === "a" ? -1 : 1;
-          const p3x = clickCenter.x + 0.32 * redirectStem * rTx + sign * 0.95 * rNx;
-          const p3y = clickCenter.y + 0.32 * redirectStem * rTy + sign * 0.95 * rNy;
+          const p3x = clickCenter.x + 0.34 * redirectStem * rTx + sign * 0.95 * rNx;
+          const p3y = clickCenter.y + 0.34 * redirectStem * rTy + sign * 0.95 * rNy;
           const v0x = q.dx * kappa, v0y = q.dy * kappa;
           const v0Len = Math.hypot(v0x, v0y) || 1;
           const dxT = p3x - q.x, dyT = p3y - q.y;
@@ -1295,14 +1309,14 @@
           const a0x = q.d2x * dampA, a0y = q.d2y * dampA;
           let bowX = 0, bowY = 0;
           const cosTurn = dotP / dTarget;
-          if (cosTurn < 0.35) {
+          if (cosTurn < 0.35 && dTarget > 24) {
             const turnFactor = (0.35 - cosTurn) / 1.35;
             const bankSign = Math.abs(cross) > 8 ? (cross >= 0 ? 1 : -1) : sign;
-            const bowMag = turnFactor * Math.min(58, Math.max(24, dTarget * 0.22));
+            const bowMag = turnFactor * Math.min(48, dTarget * 0.2);
             bowX = bankSign * (-v0y / v0Len) * bowMag;
             bowY = bankSign * (v0x / v0Len) * bowMag;
           }
-          const v1Mag = Math.min(1.35 * redirectStem, Math.max(64, dTarget * 0.72));
+          const v1Mag = Math.min(1.25 * redirectStem, Math.max(18, dTarget * 0.65));
           pen.spine = {
             p0x: q.x, p0y: q.y,
             v0x, v0y,
@@ -1319,12 +1333,13 @@
           };
         });
 
-        line.indivSeg = { p0: envCur.indiv, v0: envCur.dIndiv * kappa, a0: 0, p1: 0, v1: 0, a1: 0 };
-        line.braidSeg = { p0: envCur.braid, v0: envCur.dBraid * kappa, a0: 0, p1: 1, v1: 0, a1: 0 };
+        const clampSlope = v => Math.max(-1.4, Math.min(1.4, v));
+        line.indivSeg = { p0: envCur.indiv, v0: clampSlope(envCur.dIndiv * kappa), a0: 0, p1: 0, v1: 0, a1: 0 };
+        line.braidSeg = { p0: envCur.braid, v0: clampSlope(envCur.dBraid * kappa), a0: 0, p1: 1, v1: 0, a1: 0 };
         line.useInitialEnv = false;
-        line.reopenBoost = Math.max(0, 0.26 - envCur.indiv) * Math.min(1, dist / 340);
+        line.reopenBoost = Math.max(0, 0.24 - envCur.indiv) * Math.min(1, dist / 340);
         line.noiseS0 = line.noiseS0 + sCur * line.noiseScale;
-        line.noiseScale = line.noiseScale * kappa;
+        line.noiseScale = Math.max(0.55, Math.min(1.5, line.noiseScale * Math.min(1.15, Math.max(0.85, kappa))));
         line.locus = { u: targetRel.u, v: targetRel.v };
         line.tau = 0;
         line.duration = newDur;
@@ -1378,7 +1393,7 @@
         const savedProposal = line.proposal;
         const fresh = createLineFromSeed(
           line.seed,
-          savedRedirects.length ? null : line.locus,
+          line.initialLocus || line.locus,
           savedGuest,
           savedProposal
         );
@@ -1668,18 +1683,35 @@
 
       function drawTrail(now) {
         ctx.lineCap = "round";
+        ctx.lineJoin = "round";
         for (let i = 1; i < trail.length; i++) {
           const p = trail[i - 1], q = trail[i];
-          if (!q.join || q.at - p.at > 120) continue;
-          if (Math.hypot(q.x - p.x, q.y - p.y) > 42) continue;
-          const life = 1 - (now - q.at) / 1800;
+          if (!q.join) continue;
+          const life = 1 - (now - q.at) / 1600;
           if (life <= 0) continue;
-          ctx.strokeStyle = `rgba(${INK_GOLD_BRIGHT}, ${(0.28 * life * q.s).toFixed(4)})`;
-          ctx.lineWidth = 0.55 + 0.75 * life;
+          const next = trail[i + 1];
+          const mx = next && next.join ? (q.x + next.x) * 0.5 : q.x;
+          const my = next && next.join ? (q.y + next.y) * 0.5 : q.y;
+          const px = i > 1 && p.join ? (trail[i - 2].x + p.x) * 0.5 : p.x;
+          const py = i > 1 && p.join ? (trail[i - 2].y + p.y) * 0.5 : p.y;
+          ctx.strokeStyle = `rgba(${INK_GOLD_BRIGHT}, ${(0.42 * life * q.s).toFixed(4)})`;
+          ctx.lineWidth = 0.75 + 1.15 * life;
           ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(q.x, q.y);
+          ctx.moveTo(px, py);
+          ctx.quadraticCurveTo(p.x, p.y, mx, my);
           ctx.stroke();
+        }
+        if (presence.strength > 0.04 && (pointer.active || trail.length)) {
+          const r = 11 * presence.strength + 3;
+          const g = ctx.createRadialGradient(presence.x, presence.y, 0.4, presence.x, presence.y, r);
+          g.addColorStop(0, `rgba(${INK_GOLD_BRIGHT}, ${(0.48 * presence.strength).toFixed(4)})`);
+          g.addColorStop(0.55, `rgba(${INK_GOLD_WARM}, ${(0.16 * presence.strength).toFixed(4)})`);
+          g.addColorStop(1, "rgba(14, 47, 87, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(presence.x, presence.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          dot(presence, INK_GOLD_BRIGHT, 1.35 * presence.strength, 0.75 * presence.strength);
         }
       }
 
@@ -1687,9 +1719,9 @@
       function drawProposal(now) {
         if (!proposal) return;
         const p = place(proposal);
-        const age = now - proposal.at;
-        const k = Math.min(1, age / 420);
-        const breath = 0.5 + 0.5 * Math.sin(age / 620);
+        const age = Math.max(0, now - proposal.at);
+        const k = Math.min(1, age / 340);
+        const breath = 0.5 + 0.5 * Math.sin(age / 580);
 
         const haloR = 17 + 5 * breath;
         const g = ctx.createRadialGradient(p.x, p.y, 0.5, p.x, p.y, haloR);
@@ -1730,12 +1762,8 @@
 
       function drawResonance(now) {
         if (!resonance) return;
-        const k = (now - resonance.at) / 3800;
-        if (k >= 1) {
-          resonance = null;
-          dryValid = false;
-          return;
-        }
+        const k = Math.max(0, (now - resonance.at) / 3800);
+        if (k >= 1) return;
         const line = exposures[exposures.length - 1];
         if (!line) return;
         const envelope = k < 0.16 ? k / 0.16 : 1 - Math.pow((k - 0.16) / 0.84, 1.45);
@@ -1767,6 +1795,10 @@
       }
 
       function render(now) {
+        if (resonance && now - resonance.at >= 3800) {
+          resonance = null;
+          dryValid = false;
+        }
         if (!dryValid) paintDry();
         if (current) inkWet();
         ctx.clearRect(0, 0, w, h);
@@ -1823,36 +1855,32 @@
       function frame(now) {
         if (!isActive()) {
           running = false;
+          last = 0;
           return;
         }
-        const dt = Math.min(64, now - (last || now));
+        const dt = Math.min(48, Math.max(0, now - (last || now)));
         last = now;
 
-        const follow = 1 - Math.exp(-dt / 130);
+        const follow = 1 - Math.exp(-dt / 55);
         presence.x += (pointer.x - presence.x) * follow;
         presence.y += (pointer.y - presence.y) * follow;
-        presence.strength += ((pointer.active ? 1 : 0) - presence.strength) * (1 - Math.exp(-dt / 420));
-
-        for (let i = ghostPresences.length - 1; i >= 0; i--) {
-          ghostPresences[i].strength *= Math.exp(-dt / 380);
-          if (ghostPresences[i].strength < 0.003) ghostPresences.splice(i, 1);
-        }
+        presence.strength += ((pointer.active ? 1 : 0) - presence.strength) * (1 - Math.exp(-dt / 180));
 
         if (pointer.active && presence.strength > 0.02) {
           const tip = trail[trail.length - 1];
           const dist = tip ? Math.hypot(presence.x - tip.x, presence.y - tip.y) : Infinity;
-          if (!tip || dist > 1.6) {
+          if (!tip || dist > 1.5) {
             trail.push({
               x: presence.x,
               y: presence.y,
               at: now,
               s: presence.strength,
-              join: !trailNeedsBreak && dist <= 40
+              join: !trailNeedsBreak
             });
             trailNeedsBreak = false;
           }
         }
-        while (trail.length && now - trail[0].at > 1800) trail.shift();
+        while (trail.length && now - trail[0].at > 1600) trail.shift();
 
         if (!current) {
           pause -= dt;
@@ -1875,11 +1903,11 @@
             wetA.clearRect(0, 0, w, h);
             wetB.clearRect(0, 0, w, h);
             dryValid = false;
-            pause = proposal ? 280 : 3400;
+            pause = proposal ? 180 : 3400;
           }
         }
 
-        const moving = current || resonance || proposal || trail.length || ghostPresences.length || !dryValid;
+        const moving = current || resonance || proposal || trail.length || pointer.active || presence.strength > 0.04 || !dryValid;
         if (moving || !settled) render(now);
         settled = !moving;
         requestAnimationFrame(frame);
@@ -1892,39 +1920,39 @@
         requestAnimationFrame(frame);
       }
 
-      function handoffPresence(x, y) {
-        if (presence.strength > 0.005) {
-          ghostPresences.push({ x: presence.x, y: presence.y, strength: presence.strength });
-        }
-        presence.x = x;
-        presence.y = y;
-        presence.strength = 0;
+      function deactivatePointer() {
+        pointer.active = false;
         trailNeedsBreak = true;
       }
 
       function move(e) {
-        const rect = canvas.getBoundingClientRect();
+        if (e.type === "pointerdown") {
+          downOnInteractive = Boolean(e.target && e.target.closest("a, button"));
+        }
+        const rect = header.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
         const inside = x >= 0 && x <= rect.width && y >= 0 && y <= rect.height;
         if (!inside) {
-          pointer.active = false;
-          trailNeedsBreak = true;
+          deactivatePointer();
           return;
         }
-        const jumped = !pointer.active || e.pointerType === "touch" || Math.hypot(x - pointer.x, y - pointer.y) > 56;
-        if (jumped) {
-          handoffPresence(x, y);
+        if (!pointer.active || (e.pointerType === "touch" && e.type === "pointerdown")) {
+          presence.x = x;
+          presence.y = y;
+          trailNeedsBreak = true;
         }
         pointer.x = x;
         pointer.y = y;
-        pointer.active = e.pointerType !== "touch" || e.type === "pointerdown";
+        pointer.active = true;
         wake();
       }
 
       function propose(e) {
-        if (e.target.closest("a, button")) return;
-        const rect = canvas.getBoundingClientRect();
+        const wasInteractive = downOnInteractive;
+        downOnInteractive = false;
+        if (wasInteractive || (e.target && e.target.closest("a, button"))) return;
+        const rect = header.getBoundingClientRect();
         const rawX = e.clientX - rect.left;
         const rawY = e.clientY - rect.top;
         if (rawX < 0 || rawX > rect.width || rawY < 0 || rawY > rect.height || b.x === a.x) return;
@@ -1934,16 +1962,27 @@
         const u = (clampedX - a.x) / (b.x - a.x);
         const v = (clampedY - a.y) / (h || 1);
         proposal = { u, v, at: performance.now() };
-        if (current && current.tau < 0.94) {
+        if (current && current.tau < 0.96) {
           applyRedirect(current, proposal, proposal, true);
         } else if (!current) {
-          pause = Math.min(pause, 180);
+          pause = Math.min(pause, 140);
         }
         settled = false;
         wake();
       }
 
       layout();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (layout()) {
+            exposures.forEach(rebuild);
+            if (current) rebuild(current);
+            if (resonance && exposures.length) paintSettledPairBuffer(exposures[exposures.length - 1]);
+            settled = false;
+            wake();
+          }
+        });
+      }
       let resizeTimer;
       window.addEventListener("resize", () => {
         clearTimeout(resizeTimer);
@@ -1983,29 +2022,32 @@
       window.addEventListener("pointermove", move, { passive: true });
       window.addEventListener("pointerdown", move, { passive: true });
       window.addEventListener("pointerup", e => {
-        if (e.pointerType === "touch") {
-          pointer.active = false;
-          trailNeedsBreak = true;
-        }
+        if (e.pointerType === "touch") deactivatePointer();
       }, { passive: true });
-      header.addEventListener("pointerleave", () => {
-        pointer.active = false;
-        trailNeedsBreak = true;
-      });
+      window.addEventListener("blur", deactivatePointer);
+      document.addEventListener("pointerleave", deactivatePointer);
+      header.addEventListener("pointerleave", deactivatePointer);
       header.addEventListener("pointercancel", () => {
-        pointer.active = false;
-        trailNeedsBreak = true;
+        downOnInteractive = false;
+        deactivatePointer();
       });
       header.addEventListener("click", propose);
       document.addEventListener("visibilitychange", () => {
         tabVisible = !document.hidden;
-        wake();
+        if (!tabVisible) {
+          last = 0;
+          deactivatePointer();
+        } else {
+          wake();
+        }
       });
       pause = 420;
       if ("IntersectionObserver" in window) {
-        new IntersectionObserver(([entry]) => {
-          inView = entry.isIntersecting;
-          wake();
+        new IntersectionObserver(entries => {
+          const entry = entries[entries.length - 1];
+          inView = Boolean(entry && entry.isIntersecting);
+          if (!inView) last = 0;
+          else wake();
         }).observe(header);
       }
       wake();
